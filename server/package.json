@@ -1,0 +1,20 @@
+{
+  "name": "premiere-ai-agent-server",
+  "version": "0.1.0",
+  "description": "Backend server for Premiere/AE AI Agent - handles LLM planning, transcription, voice bridge",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js",
+    "voice": "node voice-bridge.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.24.0",
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "form-data": "^4.0.0",
+    "ws": "^8.16.0",
+    "zod": "^3.22.4"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "name": "After Effects AI Agent",
+  "version": "0.1.0",
+  "description": "AI-powered After Effects editing with Cole Bennett style effects",
+  "main": "src/main.ts",
+  "host": {
+    "app": "FTCU",
+    "minVersion": "24.0"
+  },
+  "manifestVersion": 5,
+  "id": "com.example.ae-ai-agent",
+  "icons": [
+    { "path": "icon.png", "width": 24, "height": 24 },
+    { "path": "icon@2x.png", "width": 48, "height": 48 }
+  ],
+  "permissions": {
+    "localFileSystem": "fullAccess",
+    "network": {
+      "domains": ["localhost", "127.0.0.1"]
+    }
+  },
+  "entrypoints": [
+    {
+      "type": "panel",
+      "id": "ae-ai-agent-panel",
+      "label": "AE AI Agent",
+      "shortcut": { "mac": "Cmd+Shift+E", "win": "Ctrl+Shift+E" },
+      "panelRole": "floating",
+      "minimumSize": { "width": 400, "height": 600 },
+      "maximumSize": { "width": 600, "height": 900 },
+      "preferredDockedSize": { "width": 420, "height": 700 }
+    }
+  ],
+  "scripts": {
+    "watch": "uxp-dev-tool watch",
+    "build": "uxp-dev-tool build",
+    "package": "uxp-dev-tool package"
+  },
+  "dependencies": {
+    "@adobe/uxp-react": "^1.0.0"
+  }
+}

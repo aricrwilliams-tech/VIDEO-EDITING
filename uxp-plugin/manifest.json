@@ -1,0 +1,42 @@
+{
+  "name": "Premiere AI Agent",
+  "version": "0.1.0",
+  "description": "AI-powered video editing via natural language",
+  "main": "src/main.ts",
+  "host": {
+    "app": "PRPR",
+    "minVersion": "24.0"
+  },
+  "manifestVersion": 5,
+  "id": "com.example.premiere-ai-agent",
+  "icons": [
+    { "path": "icon.png", "width": 24, "height": 24 },
+    { "path": "icon@2x.png", "width": 48, "height": 48 }
+  ],
+  "permissions": {
+    "localFileSystem": "fullAccess",
+    "network": {
+      "domains": ["localhost", "127.0.0.1"]
+    }
+  },
+  "entrypoints": [
+    {
+      "type": "panel",
+      "id": "ai-agent-panel",
+      "label": "AI Agent",
+      "shortcut": { "mac": "Cmd+Shift+A", "win": "Ctrl+Shift+A" },
+      "panelRole": "floating",
+      "minimumSize": { "width": 400, "height": 500 },
+      "maximumSize": { "width": 600, "height": 800 },
+      "preferredDockedSize": { "width": 420, "height": 600 }
+    }
+  ],
+  "scripts": {
+    "watch": "uxp-dev-tool watch",
+    "build": "uxp-dev-tool build",
+    "package": "uxp-dev-tool package"
+  },
+  "dependencies": {
+    "@adobe/uxp-react": "^1.0.0"
+  }
+}

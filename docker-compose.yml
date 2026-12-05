@@ -1,0 +1,71 @@
+version: '3.8'
+
+services:
+  # Main AI Agent Backend
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    ports:
+      - "3001:3001"  # Main API
+      - "3002:3002"  # Voice Bridge HTTP
+      - "3003:3003"  # Voice Bridge WebSocket
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - PORT=3001
+      - LOG_LEVEL=debug
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./tmp:/app/tmp
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # voicemode MCP Server (for voice control)
+  voicemode:
+    image: ghcr.io/voicemode/voicemode:latest
+    ports:
+      - "8765:8765"  # MCP Server
+      - "8880:8880"  # Kokoro TTS
+      - "2022:2022"  # Whisper STT
+    environment:
+      - VOICEMODE_TTS_VOICE_SUBSTITUTION=true
+      - VOICEMODE_PREFER_LOCAL=true
+    volumes:
+      - voicemode_models:/root/.voicemode/models
+      - voicemode_cache:/root/.voicemode/cache
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  # Optional: Redis for job queue (production)
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    profiles:
+      - production
+
+volumes:
+  voicemode_models:
+  voicemode_cache:
+  redis_data:
+
+networks:
+  default:
+    name: premiere-ai-network
