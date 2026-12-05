@@ -92,6 +92,9 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
+          cache-dependency-path: |
+            uxp-plugin/package-lock.json
+            ae-uxp-plugin/package-lock.json
 
       - name: Build Premiere UXP Plugin
         run: |
