@@ -1,5 +1,5 @@
 // Premiere/AE AI Agent - Unified Backend Server
-// Handles LLM planning, transcription, voice bridge for both Premiere Pro and After Effects
+// Handles LLM planning, transcription, voice bridge, podcast multicam, audio enhancement for Premiere Pro, After Effects, DaVinci Resolve, CapCut
 
 import express from 'express';
 import cors from 'cors';
@@ -8,6 +8,8 @@ import { z } from 'zod';
 import { spawn } from 'child_process';
 import fs from 'fs';
 import path from 'path';
+import { PodcastEngine } from './podcast-engine.js';
+import { AudioEngine } from './audio-engine.js';
 
 const app = express();
 app.use(cors());
@@ -17,6 +19,10 @@ app.use(express.json({ limit: '50mb' }));
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY || 'your-api-key-here'
 });
+
+// Initialize engines
+const podcastEngine = new PodcastEngine();
+const audioEngine = new AudioEngine();
 
 // ===== UNIFIED SCHEMAS =====
 
@@ -394,6 +400,223 @@ app.get('/api/presets', (req, res) => {
   });
 });
 
+// ===== PODCAST MULTICAM API =====
+
+// POST /api/podcast/create - Create multicam project
+app.post('/api/podcast/create', async (req, res) => {
+  try {
+    const { name, cameras, audioTrack, syncMethod, template } = req.body;
+    if (!cameras || cameras.length < 2) {
+      return res.status(400).json({ error: 'At least 2 cameras required' });
+    }
+    const result = await podcastEngine.createMulticamProject({ name, cameras, audioTrack, syncMethod, template });
+    res.json(result);
+  } catch (error) {
+    console.error('Podcast create error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// POST /api/podcast/sync - Auto-sync cameras
+app.post('/api/podcast/sync', async (req, res) => {
+  try {
+    const { projectId, options } = req.body;
+    if (!projectId) return res.status(400).json({ error: 'projectId required' });
+    const result = await podcastEngine.syncCameras(projectId, options);
+    res.json(result);
+  } catch (error) {
+    console.error('Podcast sync error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// POST /api/podcast/diarize - Speaker diarization
+app.post('/api/podcast/diarize', async (req, res) => {
+  try {
+    const { projectId, options } = req.body;
+    if (!projectId) return res.status(400).json({ error: 'projectId required' });
+    const result = await podcastEngine.diarizeSpeakers(projectId, options);
+    res.json(result);
+  } catch (error) {
+    console.error('Podcast diarize error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// POST /api/podcast/edit-plan - Generate AI edit plan
+app.post('/api/podcast/edit-plan', async (req, res) => {
+  try {
+    const { projectId, style } = req.body;
+    if (!projectId) return res.status(400).json({ error: 'projectId required' });
+    const result = await podcastEngine.generateEditPlan(projectId, style);
+    res.json(result);
+  } catch (error) {
+    console.error('Podcast edit-plan error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// POST /api/podcast/export - Export to Premiere/FCPXML
+app.post('/api/podcast/export', async (req, res) => {
+  try {
+    const { projectId } = req.body;
+    if (!projectId) return res.status(400).json({ error: 'projectId required' });
+    const result = await podcastEngine.exportToPremiere(projectId);
+    res.json(result);
+  } catch (error) {
+    console.error('Podcast export error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// GET /api/podcast/list - List all podcast projects
+app.get('/api/podcast/list', (req, res) => {
+  try {
+    const projects = podcastEngine.listProjects();
+    res.json(projects);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// GET /api/podcast/:projectId - Get podcast project details
+app.get('/api/podcast/:projectId', (req, res) => {
+  try {
+    const project = podcastEngine.getProject(req.params.projectId);
+    if (!project) return res.status(404).json({ error: 'Project not found' });
+    res.json(project);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// DELETE /api/podcast/:projectId - Delete podcast project
+app.delete('/api/podcast/:projectId', (req, res) => {
+  try {
+    const result = podcastEngine.deleteProject(req.params.projectId);
+    res.json({ success: result });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ===== AI AUDIO ENHANCEMENT API =====
+
+// POST /api/audio/enhance - Process audio with preset
+app.post('/api/audio/enhance', async (req, res) => {
+  try {
+    const { inputFile, preset, options } = req.body;
+    if (!inputFile) return res.status(400).json({ error: 'inputFile required' });
+    if (!fs.existsSync(inputFile)) return res.status(400).json({ error: 'Input file not found' });
+
+    const result = await audioEngine.processAudio(inputFile, preset || 'podcast-broadcast', options);
+    res.json(result);
+  } catch (error) {
+    console.error('Audio enhance error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// POST /api/audio/batch - Batch process multiple files
+app.post('/api/audio/batch', async (req, res) => {
+  try {
+    const { files, preset, options } = req.body;
+    if (!files || !files.length) return res.status(400).json({ error: 'files array required' });
+    const results = await audioEngine.batchProcess(files, preset || 'podcast-broadcast', options);
+    res.json({ results });
+  } catch (error) {
+    console.error('Audio batch error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// GET /api/audio/presets - List available audio presets
+app.get('/api/audio/presets', (req, res) => {
+  res.json(audioEngine.getPresets());
+});
+
+// GET /api/audio/presets/:name - Get preset details
+app.get('/api/audio/presets/:name', (req, res) => {
+  const preset = audioEngine.getPreset(req.params.name);
+  if (!preset) return res.status(404).json({ error: 'Preset not found' });
+  res.json(preset);
+});
+
+// GET /api/audio/jobs - List audio jobs
+app.get('/api/audio/jobs', (req, res) => {
+  res.json(audioEngine.listJobs());
+});
+
+// GET /api/audio/jobs/:jobId - Get audio job status
+app.get('/api/audio/jobs/:jobId', (req, res) => {
+  const job = audioEngine.getJob(req.params.jobId);
+  if (!job) return res.status(404).json({ error: 'Job not found' });
+  res.json(job);
+});
+
+// ===== CAPCUT INTEGRATION API =====
+
+app.post('/api/capcut/import', async (req, res) => {
+  try {
+    const { projectPath } = req.body;
+    if (!projectPath) return res.status(400).json({ error: 'projectPath required' });
+    // CapCut import - will be implemented in capcut-bridge.js
+    res.json({ message: 'CapCut import endpoint - implementation in capcut-bridge.js' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.post('/api/capcut/export', async (req, res) => {
+  try {
+    const { editPlan, projectName } = req.body;
+    if (!editPlan) return res.status(400).json({ error: 'editPlan required' });
+    // CapCut export - will be implemented in capcut-bridge.js
+    res.json({ message: 'CapCut export endpoint - implementation in capcut-bridge.js' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ===== DAVINCI RESOLVE INTEGRATION API =====
+
+app.post('/api/davinci/create-project', async (req, res) => {
+  try {
+    const { name, settings } = req.body;
+    if (!name) return res.status(400).json({ error: 'name required' });
+    // DaVinci create project - will be implemented in davinci-bridge.py
+    res.json({ message: 'DaVinci create project endpoint - implementation in davinci-bridge.py' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.post('/api/davinci/import-timeline', async (req, res) => {
+  try {
+    const { fcpXmlPath, timelineName } = req.body;
+    if (!fcpXmlPath) return res.status(400).json({ error: 'fcpXmlPath required' });
+    // DaVinci import timeline - will be implemented in davinci-bridge.py
+    res.json({ message: 'DaVinci import timeline endpoint - implementation in davinci-bridge.py' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.post('/api/davinci/render', async (req, res) => {
+  try {
+    const { timelineName, renderSettings } = req.body;
+    if (!timelineName) return res.status(400).json({ error: 'timelineName required' });
+    // DaVinci render - will be implemented in davinci-bridge.py
+    res.json({ message: 'DaVinci render endpoint - implementation in davinci-bridge.py' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: Date.now() });
+});
+
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
   console.log(`🚀 AI Agent Server running on http://localhost:${PORT}`);
@@ -404,4 +627,18 @@ app.listen(PORT, () => {
   console.log(`   POST /api/validate - Validate plan`);
   console.log(`   GET  /api/presets - List AE presets`);
   console.log(`   GET  /api/health - Health check`);
+  console.log(`   POST /api/podcast/create - Create multicam podcast project`);
+  console.log(`   POST /api/podcast/sync - Auto-sync cameras`);
+  console.log(`   POST /api/podcast/diarize - Speaker diarization`);
+  console.log(`   POST /api/podcast/edit-plan - Generate AI edit plan`);
+  console.log(`   POST /api/podcast/export - Export FCPXML for Premiere`);
+  console.log(`   GET  /api/podcast/list - List podcast projects`);
+  console.log(`   POST /api/audio/enhance - AI audio enhancement`);
+  console.log(`   POST /api/audio/batch - Batch audio processing`);
+  console.log(`   GET  /api/audio/presets - List audio presets`);
+  console.log(`   POST /api/capcut/import - Import CapCut project`);
+  console.log(`   POST /api/capcut/export - Export to CapCut`);
+  console.log(`   POST /api/davinci/create-project - Create DaVinci project`);
+  console.log(`   POST /api/davinci/import-timeline - Import FCPXML to DaVinci`);
+  console.log(`   POST /api/davinci/render - Render from DaVinci`);
 });

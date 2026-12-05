@@ -1,0 +1,73 @@
+{
+  "name": "premiere-ai-agent-uxp",
+  "version": "0.1.0",
+  "description": "Premiere Pro UXP Plugin for AI Video Editing Agent",
+  "main": "dist/main.js",
+  "type": "module",
+  "scripts": {
+    "dev": "webpack --mode development --watch",
+    "build": "webpack --mode production",
+    "lint": "eslint src --ext .ts,.tsx",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@adobe/react-spectrum": "^3.47.8",
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
+    "eslint": "^8.45.0",
+    "eslint-plugin-react": "^7.33.0",
+    "ts-loader": "^9.4.4",
+    "typescript": "^5.1.0",
+    "webpack": "^5.88.0",
+    "webpack-cli": "^5.1.0"
+  },
+  "uxp": {
+    "host": {
+      "app": "PRPR",
+      "minVersion": "24.0"
+    },
+    "id": "com.cakedagreat.premiere-ai-agent",
+    "displayName": "Premiere AI Agent",
+    "icons": [
+      {
+        "width": 24,
+        "height": 24,
+        "path": "icons/icon-24.png"
+      },
+      {
+        "width": 48,
+        "height": 48,
+        "path": "icons/icon-48.png"
+      },
+      {
+        "width": 96,
+        "height": 96,
+        "path": "icons/icon-96.png"
+      },
+      {
+        "width": 144,
+        "height": 144,
+        "path": "icons/icon-144.png"
+      },
+      {
+        "width": 192,
+        "height": 192,
+        "path": "icons/icon-192.png"
+      }
+    ],
+    "requiredPermissions": {
+      "localFileSystem": "fullAccess",
+      "network": {
+        "domains": [
+          "localhost"
+        ]
+      }
+    }
+  }
+}

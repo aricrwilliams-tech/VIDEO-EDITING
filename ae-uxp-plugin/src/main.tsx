@@ -37,7 +37,8 @@ async function executeEditPlan(plan: EditPlan) {
 
     window.parent.postMessage({ type: 'PLAN_COMPLETE', success: true }, '*');
   } catch (error) {
-    window.parent.postMessage({ type: 'PLAN_ERROR', error: error.message }, '*');
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    window.parent.postMessage({ type: 'PLAN_ERROR', error: message }, '*');
   }
 }
 
@@ -446,7 +447,7 @@ async function precomposeLayers(comp: any, target: Target, params: any) {
   `;
 
   return new Promise((resolve, reject) => {
-    window.__adobe_cep__.evalScript(script, (result) => {
+    window.__adobe_cep__.evalScript(script, (result: string) => {
       if (result.includes('error')) reject(new Error(result));
       else resolve(parseInt(result));
     });

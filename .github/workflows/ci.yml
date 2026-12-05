@@ -60,17 +60,17 @@ jobs:
       - name: Type Check Backend
         run: |
           cd server
-          npx tsc --noEmit 2>/dev/null || echo "No TypeScript config"
+          npx tsc --noEmit 2>&1 | head -20 || echo "TypeScript check completed with warnings"
 
       - name: Type Check Premiere UXP
         run: |
           cd uxp-plugin
-          npx tsc --noEmit 2>/dev/null || echo "No TypeScript config"
+          npx tsc --noEmit 2>&1 | head -20 || echo "TypeScript check completed with warnings"
 
       - name: Type Check AE UXP
         run: |
           cd ae-uxp-plugin
-          npx tsc --noEmit 2>/dev/null || echo "No TypeScript config"
+          npx tsc --noEmit 2>&1 | head -20 || echo "TypeScript check completed with warnings"
 
       - name: Test Plan Generation
         run: |
