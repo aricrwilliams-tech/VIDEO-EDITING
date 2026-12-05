@@ -10,10 +10,12 @@ RUN apk add --no-cache \
     py3-pip \
     ffmpeg \
     git \
-    curl
+    curl \
+    build-base \
+    python3-dev
 
 # Install faster-whisper (CPU version for Docker)
-RUN pip3 install --no-cache-dir faster-whisper
+RUN pip3 install --no-cache-dir --break-system-packages faster-whisper
 
 # Create app user
 RUN addgroup -g 1000 -S appgroup && \
