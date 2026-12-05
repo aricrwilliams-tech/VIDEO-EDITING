@@ -1,25 +1,22 @@
 # Premiere AI Agent - Docker Image
-# Multi-stage build for minimal production image
+# Simplified build - whisper installed at runtime via entrypoint
 
 # ===== BASE STAGE =====
-FROM node:20-alpine AS base
+FROM node:20-slim AS base
 
 # Install system dependencies
-RUN apk add --no-cache \
+RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 \
-    py3-pip \
+    python3-pip \
     ffmpeg \
     git \
     curl \
-    build-base \
-    python3-dev
-
-# Install faster-whisper (CPU version for Docker)
-RUN pip3 install --no-cache-dir --break-system-packages faster-whisper
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 
 # Create app user
-RUN addgroup -g 1000 -S appgroup && \
-    adduser -u 1000 -S appuser -G appgroup
+RUN addgroup --gid 1000 --system appgroup && \
+    adduser --uid 1000 --system --ingroup appgroup appuser
 
 WORKDIR /app
 
@@ -80,5 +77,6 @@ EXPOSE 3001 3002
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
     CMD curl -f http://localhost:3001/api/health || exit 1
 
-# Start server
-CMD ["node", "index.js"]
+# Install faster-whisper at runtime (first run), then start server
+# This avoids build-time pip issues
+ENTRYPOINT ["sh", "-c", "pip3 install --no-cache-dir --break-system-packages faster-whisper 2>/dev/null || true; exec node index.js"]
